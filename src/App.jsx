@@ -1,4 +1,3 @@
-
 import HomeGlassIntro from "./components/HomeGlassIntro.jsx";
 import { AdminLoginModal, AdminFloatingBar, InlineEditModal, PublicationUploadModal, NoticeUploadModal, DownloadUploadModal, ToolUploadModal } from "./components/AdminPanel.jsx";
 import { auth, db } from "./firebase";
@@ -672,14 +671,6 @@ export default function App() {
             <img
               src="/dscrtl-logo.png"
               alt="Data Science Research & Training Lab (DSCRTL)"
-              onError={(e) => {
-                if (!e.currentTarget.dataset.fallback) {
-                  e.currentTarget.dataset.fallback = "1";
-                  e.currentTarget.src = "/Final.jpg";
-                } else {
-                  e.currentTarget.style.display = "none";
-                }
-              }}
             />
           </span>
           <span className="brand-name">
@@ -2643,14 +2634,7 @@ export default function App() {
                 <img
                   src="/dscrtl-logo.png"
                   alt="Data Science Research & Training Lab (DSCRTL)"
-                  onError={(e) => {
-                    if (!e.currentTarget.dataset.fallback) {
-                      e.currentTarget.dataset.fallback = "1";
-                      e.currentTarget.src = "/Final.jpg";
-                    } else {
-                      e.currentTarget.style.display = "none";
-                    }
-                  }}
+
                 />
               </span>
               <span className="brand-name">
