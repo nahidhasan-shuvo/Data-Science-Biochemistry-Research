@@ -25,6 +25,10 @@ import {
   FlaskConical,
   Globe,
   GraduationCap,
+  HeartPulse,
+  Database,
+  Cpu,
+  Sigma,
   Mail,
   Menu,
   MessageCircle,
@@ -306,7 +310,7 @@ export default function App() {
   const [piDetailsOpen, setPiDetailsOpen] = useState(false);
   const [navResearchOpen, setNavResearchOpen] = useState(false);
   const [page, setPage] = useState("home");
-  const goToPage = (nextPage) => { changePage(nextPage); setMenuOpen(false); setMoreOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const goToPage = (nextPage) => { changePage(nextPage); setMenuOpen(false); setMoreOpen(false); setNavResearchOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const [selectedServices, setSelectedServices] = useState([]);
 
   // Training Ticker Controls
@@ -660,7 +664,7 @@ export default function App() {
     return matchesCategory && matchesSearch;
   });
   const filteredPublications = livePublications || publications;
-  const closeMenu = () => { setMenuOpen(false); setMoreOpen(false); };
+  const closeMenu = () => { setMenuOpen(false); setMoreOpen(false); setNavResearchOpen(false); };
 
   return (
     <main data-page={page}>
@@ -678,13 +682,14 @@ export default function App() {
             <span className="brand-title-bottom">__Transforming Data into Knowledge into impact__</span>
           </span>
         </a>
-        <button className="mobile-menu-button" onClick={() => setMenuOpen(!menuOpen)}>
+        <button type="button" className="mobile-menu-button" aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)}>
           {menuOpen ? <X /> : <Menu />}
         </button>
 
-        <nav className={menuOpen ? "navigation navigation-open" : "navigation"}>
+        <nav id="primary-navigation" className={menuOpen ? "navigation navigation-open" : "navigation"}>
           <a className={page === "home" ? "active" : ""} href="#home" onClick={(e) => { e.preventDefault(); goToPage("home"); }}>Home</a>
           <a className={page === "profile" ? "active" : ""} href="#about" onClick={(e) => { e.preventDefault(); goToPage("profile"); }}>Profile</a>
+          <a className={page === "about" ? "active" : ""} href="#about-lab" onClick={(e) => { e.preventDefault(); goToPage("about"); }}>About</a>
 
           <div className="nav-dropdown-wrap" style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
             <button
@@ -804,6 +809,39 @@ export default function App() {
           </div>
         </div>
       </section>
+
+
+      {/* ── HOME RESEARCH DISCIPLINES STRIP ── */}
+      {page === "home" && (
+        <section className="home-disciplines-strip page-width" aria-label="Research disciplines">
+          <div className="home-disciplines-track">
+            <div className="home-discipline-item tone-bio">
+              <span className="home-discipline-icon"><Dna size={38} strokeWidth={2.1} /></span>
+              <span className="home-discipline-copy"><strong>Bioinformatics</strong><small>Genomics &amp; Beyond</small></span>
+            </div>
+            <span className="home-discipline-divider" aria-hidden="true" />
+            <div className="home-discipline-item tone-health">
+              <span className="home-discipline-icon"><HeartPulse size={39} strokeWidth={2.1} /></span>
+              <span className="home-discipline-copy"><strong>Public Health</strong><small>Healthier Society</small></span>
+            </div>
+            <span className="home-discipline-divider" aria-hidden="true" />
+            <div className="home-discipline-item tone-data">
+              <span className="home-discipline-icon"><Database size={38} strokeWidth={2.1} /></span>
+              <span className="home-discipline-copy"><strong>Data Science</strong><small>Data for Decisions</small></span>
+            </div>
+            <span className="home-discipline-divider" aria-hidden="true" />
+            <div className="home-discipline-item tone-ai">
+              <span className="home-discipline-icon"><Cpu size={39} strokeWidth={2.1} /></span>
+              <span className="home-discipline-copy"><strong>AI &amp; Machine Learning</strong><small>Intelligent Solutions</small></span>
+            </div>
+            <span className="home-discipline-divider" aria-hidden="true" />
+            <div className="home-discipline-item tone-stats">
+              <span className="home-discipline-icon"><Sigma size={40} strokeWidth={2.1} /></span>
+              <span className="home-discipline-copy"><strong>Statistics</strong><small>Insights from Data</small></span>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── HOME GLASS INTRO SECTION ── */}
       {page === "home" && (
@@ -1794,6 +1832,155 @@ export default function App() {
         </div>
       </section>
 
+      {/* ── ABOUT THE LAB: DEDICATED INSTITUTIONAL PAGE ── */}
+      <section className="about-lab-page page-width" id="about-lab">
+        <div className="about-lab-hero">
+          <span className="about-kicker"><Dna size={15}/> ABOUT THE LAB · JUST</span>
+          <h1>Researching Data.<br/><span>Advancing Discovery.</span></h1>
+          <p>
+            Data Science Research &amp; Training Lab (DSCRTL) is a research and learning platform focused on the intersection of statistical modelling, data science, bioinformatics and artificial intelligence. Through computational research, practical training and academic collaboration, the Lab aims to turn complex data into meaningful knowledge.
+          </p>
+          <div className="about-hero-actions">
+            <button type="button" className="button button-primary" onClick={() => goToPage("publications")}>Explore Publications <ArrowUpRight size={16}/></button>
+            <button type="button" className="button button-glass" onClick={() => goToPage("training")}>View Training <ArrowRight size={16}/></button>
+          </div>
+          <div className="about-affiliation-note"><Globe size={15}/> Jashore University of Science and Technology (JUST), Bangladesh</div>
+        </div>
+
+        <div className="about-section-block about-overview-grid">
+          <div className="about-section-heading">
+            <span className="eyebrow">WHO WE ARE</span>
+            <h2>A space for <span>interdisciplinary</span> computational research.</h2>
+          </div>
+          <div className="about-overview-copy">
+            <p>
+              Modern research increasingly depends on the ability to collect, analyse and interpret complex datasets. DSCRTL brings together statistical thinking, computational methods and biological knowledge to support data-driven research and skills development.
+            </p>
+            <p>
+              The Lab’s website brings together research interests, scholarly outputs, team information, learning resources, training opportunities, tools and research-support services in one accessible place.
+            </p>
+          </div>
+        </div>
+
+        <div className="about-section-block">
+          <div className="about-section-heading centered">
+            <span className="eyebrow">OUR DIRECTION</span>
+            <h2>Vision, Mission &amp; Values</h2>
+            <p>A shared direction for responsible, collaborative and useful research.</p>
+          </div>
+          <div className="about-direction-grid">
+            <article className="about-feature-card about-vision-card">
+              <span className="about-card-icon"><Globe size={22}/></span>
+              <span className="about-card-label">OUR VISION</span>
+              <h3>Make data meaningful.</h3>
+              <p>To contribute to a research environment where rigorous statistical and computational approaches help generate new knowledge and address important scientific and societal questions.</p>
+            </article>
+            <article className="about-feature-card about-mission-card">
+              <span className="about-card-icon"><ArrowUpRight size={22}/></span>
+              <span className="about-card-label">OUR MISSION</span>
+              <h3>Research, learn and collaborate.</h3>
+              <p>To support reproducible data-driven research, strengthen practical analytical skills, encourage interdisciplinary collaboration and communicate research outcomes responsibly.</p>
+            </article>
+            <article className="about-feature-card about-values-card">
+              <span className="about-card-icon"><BookOpen size={22}/></span>
+              <span className="about-card-label">OUR VALUES</span>
+              <h3>Integrity in every step.</h3>
+              <p>Scientific integrity, transparency, curiosity, inclusivity, responsible data use, continuous learning and respect for collaborative contributions guide our work.</p>
+            </article>
+          </div>
+        </div>
+
+        <div className="about-section-block about-research-block">
+          <div className="about-section-heading">
+            <span className="eyebrow">WHAT WE EXPLORE</span>
+            <h2>Research Focus Areas</h2>
+            <p>Connected disciplines and computational approaches reflected in the Lab’s research and training activities.</p>
+          </div>
+          <div className="about-focus-grid">
+            <article className="about-focus-card"><span><ChartNoAxesCombined size={21}/></span><h3>Statistical Modelling &amp; Biostatistics</h3><p>Statistical inference, regression, experimental analysis and quantitative methods for research data.</p></article>
+            <article className="about-focus-card"><span><Dna size={21}/></span><h3>Bioinformatics &amp; Genomics</h3><p>Sequence analysis, genome-wide studies, gene-family analysis and biological data interpretation.</p></article>
+            <article className="about-focus-card"><span><Atom size={21}/></span><h3>Computational Biology</h3><p>Computational approaches to biological questions, molecular modelling and in-silico investigation.</p></article>
+            <article className="about-focus-card"><span><Network size={21}/></span><h3>Artificial Intelligence &amp; Machine Learning</h3><p>Predictive modelling, machine learning and deep learning methods for scientific datasets.</p></article>
+            <article className="about-focus-card"><span><FlaskConical size={21}/></span><h3>Drug Discovery &amp; Molecular Modelling</h3><p>Computational screening, molecular docking and related workflows for exploratory research.</p></article>
+            <article className="about-focus-card"><span><Globe size={21}/></span><h3>Public Health &amp; Environmental Data</h3><p>Evidence-oriented analysis of health, epidemiological and environmental datasets.</p></article>
+          </div>
+        </div>
+
+        <div className="about-section-block about-method-grid">
+          <div className="about-method-panel">
+            <span className="eyebrow">HOW WE WORK</span>
+            <h2>From research question to reproducible insight.</h2>
+            <p>Our approach emphasizes a clear research question, appropriate methods, transparent analysis and careful interpretation.</p>
+            <ol className="about-workflow-list">
+              <li><span>01</span><div><strong>Define the question</strong><small>Identify the research problem, objectives and data requirements.</small></div></li>
+              <li><span>02</span><div><strong>Choose suitable methods</strong><small>Select statistical, computational or machine-learning approaches that fit the question.</small></div></li>
+              <li><span>03</span><div><strong>Analyse and validate</strong><small>Document data processing, assess assumptions and evaluate results.</small></div></li>
+              <li><span>04</span><div><strong>Communicate responsibly</strong><small>Present findings clearly and support reproducibility wherever possible.</small></div></li>
+            </ol>
+          </div>
+          <div className="about-method-aside">
+            <div className="about-aside-icon"><BookOpen size={26}/></div>
+            <h3>Research-led learning</h3>
+            <p>Training activities connect concepts with practical workflows so learners can build confidence in analysing real research data.</p>
+            <button type="button" className="about-text-link" onClick={() => goToPage("training")}>Discover training programmes <ArrowUpRight size={15}/></button>
+            <div className="about-aside-divider"></div>
+            <div className="about-aside-icon"><Users size={26}/></div>
+            <h3>Collaborative by approach</h3>
+            <p>We welcome academic exchange and opportunities to work with students, researchers, departments and relevant organisations.</p>
+            <button type="button" className="about-text-link" onClick={() => goToPage("contact")}>Discuss collaboration <ArrowUpRight size={15}/></button>
+          </div>
+        </div>
+
+        <div className="about-section-block">
+          <div className="about-section-heading centered">
+            <span className="eyebrow">LEARNING &amp; CAPACITY BUILDING</span>
+            <h2>Developing practical research skills</h2>
+            <p>Training themes currently represented across the Lab’s programme listings.</p>
+          </div>
+          <div className="about-training-grid">
+            <div><strong>Programming &amp; Data Analysis</strong><span>R, Python, data handling and visualisation</span></div>
+            <div><strong>Statistics &amp; Biostatistics</strong><span>Statistical testing, modelling and interpretation</span></div>
+            <div><strong>Genomics &amp; Bioinformatics</strong><span>Sequence, genome and transcriptomic analysis</span></div>
+            <div><strong>AI for Research</strong><span>Machine learning and applied predictive modelling</span></div>
+            <div><strong>Computational Drug Discovery</strong><span>Docking, ADMET and molecular modelling workflows</span></div>
+            <div><strong>Workshops &amp; Mentoring</strong><span>Topic-focused and customised learning activities</span></div>
+          </div>
+          <div className="about-inline-cta"><span>Looking to strengthen your research skills?</span><button type="button" onClick={() => goToPage("training")}>Explore Training &amp; IBAI <ArrowRight size={15}/></button></div>
+        </div>
+
+        <div className="about-section-block about-ethics-grid">
+          <div>
+            <span className="eyebrow">RESPONSIBLE RESEARCH</span>
+            <h2>Quality, transparency and care.</h2>
+            <p>Research should be conducted and communicated with honesty, accountability and respect for people, data and the wider community. The Lab encourages responsible practices throughout the research process.</p>
+          </div>
+          <div className="about-ethics-list">
+            <div><BookOpen size={20}/><span><strong>Research integrity</strong><small>Accurate reporting, proper attribution and honest interpretation.</small></span></div>
+            <div><Users size={20}/><span><strong>Privacy &amp; confidentiality</strong><small>Respect applicable requirements when handling sensitive or identifiable data.</small></span></div>
+            <div><BookOpen size={20}/><span><strong>Reproducibility</strong><small>Clear methods, documented workflows and traceable analysis.</small></span></div>
+            <div><Atom size={20}/><span><strong>Responsible AI</strong><small>Appropriate use, critical evaluation and transparent communication of AI-assisted work.</small></span></div>
+          </div>
+        </div>
+
+        <div className="about-section-block about-audience-block">
+          <div className="about-section-heading centered">
+            <span className="eyebrow">OUR RESEARCH COMMUNITY</span>
+            <h2>Who can connect with the Lab?</h2>
+          </div>
+          <div className="about-audience-grid">
+            <div><GraduationCap size={24}/><strong>Students</strong><span>Build analytical and computational research skills.</span></div>
+            <div><Microscope size={24}/><strong>Researchers</strong><span>Explore methods and interdisciplinary research exchange.</span></div>
+            <div><BookOpen size={24}/><strong>Academics</strong><span>Connect through scholarly discussion and training.</span></div>
+            <div><Globe size={24}/><strong>Collaborators</strong><span>Discuss suitable academic and research cooperation.</span></div>
+          </div>
+        </div>
+
+        <div className="about-contact-banner">
+          <div><span className="eyebrow">CONNECT WITH DSCRTL</span><h2>Have a research idea or collaboration in mind?</h2><p>Get in touch to discuss academic exchange, research support or training opportunities.</p></div>
+          <button type="button" onClick={() => goToPage("contact")}>Contact the Lab <ArrowUpRight size={16}/></button>
+        </div>
+      </section>
+
       {/* ── PROFILE & TEAM ── */}
       <section className="intro-section page-width" id="about" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "45px", paddingTop: "50px" }}>
         <div style={{ textAlign: "center", maxWidth: "780px", width: "100%", background: "#ffffff", border: "1.5px solid rgba(49,83,52,0.18)", borderRadius: "28px", padding: "36px 26px", boxShadow: "0 18px 45px rgba(0,0,0,0.06)", position: "relative" }}>
@@ -2648,6 +2835,7 @@ export default function App() {
             <h4>Quick Navigation</h4>
             <div className="footer-link-list">
               <button onClick={()=>goToPage("home")}>Home</button>
+              <button onClick={()=>goToPage("about")}>About the Lab</button>
               <button onClick={()=>goToPage("profile")}>Team & Leadership</button>
               <button onClick={()=>goToPage("publications")}>Publications</button>
               <button onClick={()=>goToPage("training")}>Training & IBAI</button>
