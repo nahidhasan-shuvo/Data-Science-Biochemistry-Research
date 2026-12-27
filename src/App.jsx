@@ -1,19 +1,54 @@
+
 import HomeGlassIntro from "./components/HomeGlassIntro.jsx";
-import { AdminLoginModal, AdminFloatingBar, InlineEditModal, PublicationUploadModal, NoticeUploadModal } from "./components/AdminPanel.jsx";
+import { AdminLoginModal, AdminFloatingBar, InlineEditModal, PublicationUploadModal, NoticeUploadModal, DownloadUploadModal, ToolUploadModal } from "./components/AdminPanel.jsx";
 import { auth, db } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, onSnapshot, doc, setDoc, addDoc, deleteDoc } from "firebase/firestore";
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, Atom, Award, BookOpen,
-  BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, Dna, ExternalLink,
-  FlaskConical, GraduationCap, Mail, MapPin, Menu, Microscope, Network,
-  Orbit, Phone, Quote, Sparkles, X, MoreHorizontal, Code2, Users, CalendarCheck, BadgeCheck, ChevronLeft, ChevronRight, FileText, FileDown, Bell, Search, Edit3, Trash2, Camera, Plus, Calendar, ChevronDown, ChevronUp, Mic, UserCheck, Briefcase, MessageCircle, UserPlus, FileCheck, Check, Trophy
+  ArrowRight,
+  ArrowUpRight,
+  Atom,
+  BookOpen,
+  Briefcase,
+  Calendar,
+  Camera,
+  ChartNoAxesCombined,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Dna,
+  Download,
+  Edit3,
+  ExternalLink,
+  FileDown,
+  FileText,
+  FlaskConical,
+  Globe,
+  GraduationCap,
+  Mail,
+  Menu,
+  MessageCircle,
+  Mic,
+  Microscope,
+  MoreHorizontal,
+  Network,
+  Plus,
+  Quote,
+  Search,
+  Trash2,
+  Trophy,
+  UserCheck,
+  UserPlus,
+  Users,
+  Wrench,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import VideoBackground from "./components/VideoBackground.jsx";
 import { notices as defaultNotices } from "./data/notices.js";
 
-// ছবি অপটিমাইজেশন ইউটিলিটি
+// Image optimization utility
 const compressImage = (file, maxWidth = 1000, quality = 0.82) => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -44,11 +79,7 @@ const compressImage = (file, maxWidth = 1000, quality = 0.82) => {
 const links = {
   just: "https://just.edu.bd/t/feefaysalammed",
   researchGate: "https://www.researchgate.net/profile/Fee-Faysal-Ahmed-2",
-  googleScholar: "https://scholar.google.com/citations?user=OtW5C_MAAAAJ&hl=en",
-  justPublications: "https://just.edu.bd/t/feefaysalammed/publications",
-  justEducation: "https://just.edu.bd/t/feefaysalammed/education",
-  contact: "https://just.edu.bd/t/feefaysalammed/contact",
-  lab: "https://just.edu.bd/t/feefaysalammed"
+  googleScholar: "https://scholar.google.com/citations?user=OtW5C_MAAAAJ&hl=en"
 };
 
 const defaultStats = [
@@ -72,7 +103,7 @@ const publications = [
   { year: "2023", journal: "PLOS ONE", title: "Genome-wide identification of DCL, AGO and RDR gene families and their associated functional regulatory element analyses in sunflower (Helianthus annuus)", href: links.researchGate, tag: "RNA interference" }
 ];
 
-// ৫টি আসল অ্যাওয়ার্ড
+// 5 Initial Awards
 const initialAwardsList = [
   {
     id: "award_4ir",
@@ -121,7 +152,7 @@ const initialAwardsList = [
   }
 ];
 
-// লেটেস্ট রিসার্চ পেপারস
+// Latest Research Papers
 const initialRealResearchPapers = [
   {
     id: "plos_one_potato",
@@ -203,14 +234,22 @@ export default function App() {
   const [teamMemberEditConfig, setTeamMemberEditConfig] = useState(null);
   const [showPubModal, setShowPubModal] = useState(false);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [liveDownloads, setLiveDownloads] = useState([]);
+  const [downloadCategoryFilter, setDownloadCategoryFilter] = useState("All");
+  const [downloadSearch, setDownloadSearch] = useState("");
+  const [showToolModal, setShowToolModal] = useState(false);
+  const [liveTools, setLiveTools] = useState([]);
+  const [toolCategoryFilter, setToolCategoryFilter] = useState("All");
+  const [toolSearch, setToolSearch] = useState("");
 
-  // নোটিশ ভিউ এক্সপ্যান্ড স্টেট
+  // Notice view expand state
   const [noticeExpanded, setNoticeExpanded] = useState(false);
 
   // BSDS Program Contact Modal State
   const [bsdsActiveModal, setBsdsActiveModal] = useState(null);
 
-  // Meet The Team Banner Image ও সংখ্যাগুলো
+  // Meet The Team Banner Image & stats
   const [teamGroupImage, setTeamGroupImage] = useState("/teammate.jpg");
   const [teamBannerStats, setTeamBannerStats] = useState({
     members: "50+",
@@ -218,11 +257,11 @@ export default function App() {
     publications: "30+"
   });
 
-  // লেটেস্ট রিসার্চ পেপারস স্টেট
+  // Latest Research Papers state
   const [liveResearchPapers, setLiveResearchPapers] = useState(initialRealResearchPapers);
   const [paperEditConfig, setPaperEditConfig] = useState(null);
 
-  // অ্যাওয়ার্ডস স্টেট
+  // Awards state
   const [liveAwards, setLiveAwards] = useState(initialAwardsList);
   const [awardEditConfig, setAwardEditConfig] = useState(null);
 
@@ -238,18 +277,18 @@ export default function App() {
   });
 
   const defaultTeamMembers = [
-    { id: "musa", name: "Md. Nahid Hasan Shuvo", role: "Research Assistant", field: "Bioinformatics & Plant Genomics", bio: "Genome-wide identification, RNA interference (RNAi) families, and molecular target modeling in crop improvement.", image: "https://scholar.googleusercontent.com/citations?view_op=view_photo&user=WTCJf_k-ccsC&citpid=2", scholar: "https://scholar.google.com/citations?user=WTCJf_k-ccsC&hl=en", rg: "" },
-    { id: "riday", name: "Riday Hossain", role: "Research Assistant", field: "CADD & Molecular Modeling", bio: "Computational drug discovery, target identification, molecular docking and ADMET assessment for novel therapeutics.", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80", scholar: "", rg: "https://www.researchgate.net/profile/Riday-Hossain" },
-    { id: "alamin", name: "Mahmudul Hasan", role: "Research Assistant", field: "Applied Mathematics & Modeling", bio: "Statistical data inference, biomedical regression modeling, and machine learning architectures for health data.", image: "https://scholar.googleusercontent.com/citations?view_op=view_photo&user=c-suH8kAAAAJ&citpid=2", scholar: "https://scholar.google.com/citations?user=c-suH8kAAAAJ&hl=en", rg: "" },
-    { id: "slot4", name: "Abu Musa", role: "Genomic Data Scientist", field: "Transcriptomics & RNA-Seq", bio: "Processing bulk RNA-Seq datasets, differential expression analysis and metabolic pathway visualization.", image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot5", name: "Research Assistant", role: "Clinical Biostatistics", field: "Epidemiological Data Modeling", bio: "Multivariable disease modeling, questionnaire survey analytics, and ICMJE medical table construction.", image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot6", name: "Research Assistant", role: "Molecular Dynamics", field: "GROMACS & Bio-Simulation", bio: "Macro-molecular dynamics trajectory analysis, binding free energy estimations, and protein stability.", image: "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot7", name: "Research Assistant", role: "Computational Genomics", field: "Metagenomics & Microbiome", bio: "Microbiome sequencing pipelines, 16S taxonomic profiling, and environmental microbial diversity modeling.", image: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot8", name: "Research Assistant", role: "AI in Healthcare", field: "Deep Learning & Imaging", bio: "Convolutional neural networks for medical diagnostic imaging and multi-omics biological data integration.", image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot9", name: "Research Assistant", role: "Cheminformatics", field: "Structure-Based Drug Design", bio: "Virtual high-throughput screening, pharmacophore mapping, and in silico pharmacokinetic evaluations.", image: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot10", name: "Research Assistant", role: "Biostatistics", field: "Survival Analysis & Biometrics", bio: "Time-to-event analysis, clinical trial biometrics, and parametric hazard modeling for cancer prognostics.", image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot11", name: "Research Assistant", role: "Systems Biology", field: "Gene Regulatory Networks", bio: "Network topology inference, protein complex interaction dynamics, and pathway enrichment analytics.", image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
-    { id: "slot12", name: "Research Assistant", role: "Public Health Modeling", field: "Spatial Epidemiology & GIS", bio: "Geospatial disease mapping, infectious disease transmission forecasting, and public health risk assessment.", image: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" }
+    { id: "musa", name: "Md. Nahid Hasan Shuvo", passingYear: "2026", role: "Research Assistant", field: "Bioinformatics & Plant Genomics", bio: "Genome-wide identification, RNA interference (RNAi) families, and molecular target modeling in crop improvement.", image: "https://scholar.googleusercontent.com/citations?view_op=view_photo&user=WTCJf_k-ccsC&citpid=2", scholar: "https://scholar.google.com/citations?user=WTCJf_k-ccsC&hl=en", rg: "" },
+    { id: "riday", name: "Riday Hossain", passingYear: "2026", role: "Research Assistant", field: "CADD & Molecular Modeling", bio: "Computational drug discovery, target identification, molecular docking and ADMET assessment for novel therapeutics.", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80", scholar: "", rg: "https://www.researchgate.net/profile/Riday-Hossain" },
+    { id: "alamin", name: "Mahmudul Hasan", passingYear: "2026", role: "Research Assistant", field: "Applied Mathematics & Modeling", bio: "Statistical data inference, biomedical regression modeling, and machine learning architectures for health data.", image: "https://scholar.googleusercontent.com/citations?view_op=view_photo&user=c-suH8kAAAAJ&citpid=2", scholar: "https://scholar.google.com/citations?user=c-suH8kAAAAJ&hl=en", rg: "" },
+    { id: "slot4", name: "Abu Musa", passingYear: "2026", role: "Genomic Data Scientist", field: "Transcriptomics & RNA-Seq", bio: "Processing bulk RNA-Seq datasets, differential expression analysis and metabolic pathway visualization.", image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot5", name: "Research Assistant", passingYear: "2026", role: "Clinical Biostatistics", field: "Epidemiological Data Modeling", bio: "Multivariable disease modeling, questionnaire survey analytics, and ICMJE medical table construction.", image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot6", name: "Research Assistant", passingYear: "2026", role: "Molecular Dynamics", field: "GROMACS & Bio-Simulation", bio: "Macro-molecular dynamics trajectory analysis, binding free energy estimations, and protein stability.", image: "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot7", name: "Research Assistant", passingYear: "2026", role: "Computational Genomics", field: "Metagenomics & Microbiome", bio: "Microbiome sequencing pipelines, 16S taxonomic profiling, and environmental microbial diversity modeling.", image: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot8", name: "Research Assistant", passingYear: "2026", role: "AI in Healthcare", field: "Deep Learning & Imaging", bio: "Convolutional neural networks for medical diagnostic imaging and multi-omics biological data integration.", image: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot9", name: "Research Assistant", passingYear: "2026", role: "Cheminformatics", field: "Structure-Based Drug Design", bio: "Virtual high-throughput screening, pharmacophore mapping, and in silico pharmacokinetic evaluations.", image: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot10", name: "Research Assistant", passingYear: "2026", role: "Biostatistics", field: "Survival Analysis & Biometrics", bio: "Time-to-event analysis, clinical trial biometrics, and parametric hazard modeling for cancer prognostics.", image: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot11", name: "Research Assistant", passingYear: "2026", role: "Systems Biology", field: "Gene Regulatory Networks", bio: "Network topology inference, protein complex interaction dynamics, and pathway enrichment analytics.", image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" },
+    { id: "slot12", name: "Research Assistant", passingYear: "2026", role: "Public Health Modeling", field: "Spatial Epidemiology & GIS", bio: "Geospatial disease mapping, infectious disease transmission forecasting, and public health risk assessment.", image: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80", scholar: "#", rg: "#" }
   ];
 
   const [liveTeam, setLiveTeam] = useState(defaultTeamMembers);
@@ -266,12 +305,9 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [piDetailsOpen, setPiDetailsOpen] = useState(false);
-  const [researchChoiceOpen, setResearchChoiceOpen] = useState(false);
   const [navResearchOpen, setNavResearchOpen] = useState(false);
   const [page, setPage] = useState("home");
   const goToPage = (nextPage) => { changePage(nextPage); setMenuOpen(false); setMoreOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const [query, setQuery] = useState("");
-  const [year, setYear] = useState("All");
   const [selectedServices, setSelectedServices] = useState([]);
 
   // Training Ticker Controls
@@ -398,7 +434,16 @@ export default function App() {
         if (docItem.id === "lab_team") {
           const remoteMembers = docItem.data().members;
           if (Array.isArray(remoteMembers) && remoteMembers.length > 0) {
-            setLiveTeam(remoteMembers);
+            setLiveTeam(
+              remoteMembers.map((m) => {
+                const fallback = defaultTeamMembers.find((d) => d.id === m.id);
+                return {
+                  ...(fallback || {}),
+                  ...m,
+                  passingYear: (m.passingYear && m.passingYear.trim() !== "") ? m.passingYear : (fallback?.passingYear || "2026")
+                };
+              })
+            );
           }
         }
         if (docItem.id === "pi_profile") {
@@ -437,58 +482,69 @@ export default function App() {
       if (!snapshot.empty) setLiveNotices(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
     });
 
-    return () => { unsubAuth(); unsubSettings(); unsubNotices(); };
+    const unsubDownloads = onSnapshot(collection(db, "downloads"), (snapshot) => {
+      const items = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setLiveDownloads(items);
+    });
+
+    const unsubTools = onSnapshot(collection(db, "tools"), (snapshot) => {
+      const items = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setLiveTools(items);
+    });
+
+    return () => { unsubAuth(); unsubSettings(); unsubNotices(); unsubDownloads(); unsubTools(); };
   }, []);
 
   const saveLiveSetting = async (docId, data) => {
     try {
       await setDoc(doc(db, "settings", docId), data, { merge: true });
-      alert("সফলভাবে ওয়েবসাইটে আপডেট ও সেভ হয়েছে! ✓");
+      alert("Successfully updated and saved to the website! ✓");
     } catch (err) {
       console.error(err);
-      alert("সেভ করতে সমস্যা হয়েছে: " + err.message);
+      alert("Failed to save: " + err.message);
     }
   };
 
-  // ১. প্রিন্সিপাল ইনভেস্টিগেটর (PI) লাইভ ও ডাটাবেজ সেভ ফাংশন
+  // 1. Principal Investigator (PI) live & database save function
   const savePiData = async (updatedPi) => {
     try {
-      setLivePi(updatedPi); // সাথে সাথে ওয়েবসাইটে লাইভ পরিবর্তন
-      await setDoc(doc(db, "settings", "pi_profile"), updatedPi, { merge: true }); // ডাটাবেজে স্থায়ী সেভ
-      alert("প্রিন্সিপাল ইনভেস্টিগেটরের প্রোফাইল ও ছবি সফলভাবে সেভ হয়েছে! ✓");
+      setLivePi(updatedPi); // Instant live update on website
+      await setDoc(doc(db, "settings", "pi_profile"), updatedPi, { merge: true }); // Persistent save to database
+      alert("Principal Investigator profile and photo saved successfully! ✓");
     } catch (err) {
       console.error(err);
-      alert("PI প্রোফাইল সংরক্ষণে সমস্যা: " + err.message);
+      alert("Error saving PI profile: " + err.message);
     }
   };
 
-  // ২. টিম মেম্বারদের লাইভ ও ডাটাবেজ সেভ ফাংশন
+  // 2. Team members live & database save function
   const saveTeamMemberData = async (updatedMember) => {
     try {
       const updatedList = liveTeam.map((m) => (m.id === updatedMember.id ? updatedMember : m));
-      setLiveTeam(updatedList); // সাথে সাথে ওয়েবসাইটে লাইভ পরিবর্তন
-      await setDoc(doc(db, "settings", "lab_team"), { members: updatedList }, { merge: true }); // ডাটাবেজে স্থায়ী সেভ
-      alert("টিম সদস্যের তথ্য ও ছবি সফলভাবে সেভ হয়েছে! ✓");
+      setLiveTeam(updatedList); // Instant live update on website
+      await setDoc(doc(db, "settings", "lab_team"), { members: updatedList }, { merge: true }); // Persistent save to database
+      alert("Team member info and photo saved successfully! ✓");
     } catch (err) {
       console.error(err);
-      alert("টিম ডাটা সংরক্ষণে সমস্যা: " + err.message);
+      alert("Error saving team data: " + err.message);
     }
   };
 
-
-  // লেটেস্ট পেপার সেভ ফাংশন
+  // Save latest research paper function
   const saveResearchPaper = async (updatedPaper) => {
     try {
       const updatedList = liveResearchPapers.map(p => p.id === updatedPaper.id ? updatedPaper : p);
       setLiveResearchPapers(updatedList);
       await setDoc(doc(db, "settings", "latest_research_papers"), { papers: updatedList }, { merge: true });
-      alert("রিসার্চ পেপারের তথ্য ও ছবি সফলভাবে ডাটাবেজে সেভ হয়েছে! ✓");
+      alert("Research paper info and image saved to database! ✓");
     } catch (err) {
-      alert("সেভ এরর: " + err.message);
+      alert("Save error: " + err.message);
     }
   };
 
-  // অ্যাওয়ার্ড সেভ ফাংশন
+  // Save award item function
   const saveAwardItem = async (updatedAward) => {
     try {
       let updatedList;
@@ -499,18 +555,18 @@ export default function App() {
       }
       setLiveAwards(updatedList);
       await setDoc(doc(db, "settings", "awards_data"), { awards: updatedList }, { merge: true });
-      alert("অ্যাওয়ার্ড সফলভাবে সেভ হয়েছে! ✓");
+      alert("Award saved successfully! ✓");
     } catch (err) {
-      alert("অ্যাওয়ার্ড সেভ এরর: " + err.message);
+      alert("Error saving award: " + err.message);
     }
   };
 
   const deleteAwardItem = async (awardId) => {
-    if (window.confirm("এই অ্যাওয়ার্ডটি মুছে ফেলতে চান?")) {
+    if (window.confirm("Are you sure you want to delete this award?")) {
       const updatedList = liveAwards.filter(a => a.id !== awardId);
       setLiveAwards(updatedList);
       await setDoc(doc(db, "settings", "awards_data"), { awards: updatedList }, { merge: true });
-      alert("অ্যাওয়ার্ড মুছে ফেলা হয়েছে!");
+      alert("Award deleted!");
     }
   };
 
@@ -581,10 +637,30 @@ export default function App() {
 
   const toggleService = (title) => setSelectedServices((current) => current.includes(title) ? current.filter((item) => item !== title) : [...current, title]);
   const activeNotices = liveNotices || defaultNotices;
-  const filteredPublications = (livePublications || publications).filter((p) =>
-    (year === "All" || p.year === year) &&
-    `${p.title} ${p.journal} ${p.tag}`.toLowerCase().includes(query.toLowerCase())
-  );
+  const downloadCategories = ["All", "Notice", "Certificate", "Result Sheet", "Form / Circular", "Syllabus / Materials", "Other"];
+  const filteredDownloads = liveDownloads.filter((item) => {
+    const matchesCategory = downloadCategoryFilter === "All" || (item.category || "Other") === downloadCategoryFilter;
+    const q = downloadSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (item.title || "").toLowerCase().includes(q) ||
+      (item.reference || "").toLowerCase().includes(q) ||
+      (item.category || "").toLowerCase().includes(q);
+    return matchesCategory && matchesSearch;
+  });
+  const toolCategories = ["All", "Web Tool", "Bioinformatics Tool", "Product", "Software / Script", "Database", "Other"];
+  const filteredTools = liveTools.filter((item) => {
+    const matchesCategory = toolCategoryFilter === "All" || (item.category || "Other") === toolCategoryFilter;
+    const q = toolSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (item.title || "").toLowerCase().includes(q) ||
+      (item.description || "").toLowerCase().includes(q) ||
+      (item.category || "").toLowerCase().includes(q) ||
+      (item.badge || "").toLowerCase().includes(q);
+    return matchesCategory && matchesSearch;
+  });
+  const filteredPublications = livePublications || publications;
   const closeMenu = () => { setMenuOpen(false); setMoreOpen(false); };
 
   return (
@@ -593,20 +669,29 @@ export default function App() {
       <header className="site-header">
         <a className="brand" href="#home" onClick={closeMenu}>
           <span className="brand-mark lab-brand-mark">
-            <img src="/Final.jpg" alt="Data Science & Biochemistry Lab" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            <img
+              src="/dscrtl-logo.png"
+              alt="Data Science Research & Training Lab (DSCRTL)"
+              onError={(e) => {
+                if (!e.currentTarget.dataset.fallback) {
+                  e.currentTarget.dataset.fallback = "1";
+                  e.currentTarget.src = "/Final.jpg";
+                } else {
+                  e.currentTarget.style.display = "none";
+                }
+              }}
+            />
           </span>
           <span className="brand-name">
-            <span className="brand-title-top">DATA SCIENCE</span>
-            <span className="brand-title-bottom">RESEARCH & TRAINING LAB</span>
+            <span className="brand-title-top">DATA SCIENCE RESEARCH & TRAINING LAB</span>
+            <span className="brand-title-bottom">__Transforming Data into Knowledge into impact__</span>
           </span>
         </a>
-
         <button className="mobile-menu-button" onClick={() => setMenuOpen(!menuOpen)}>
           {menuOpen ? <X /> : <Menu />}
         </button>
 
         <nav className={menuOpen ? "navigation navigation-open" : "navigation"}>
-          {/* ... বাকি সব আগের মতোই অপরিবর্তিত থাকবে ... */}
           <a className={page === "home" ? "active" : ""} href="#home" onClick={(e) => { e.preventDefault(); goToPage("home"); }}>Home</a>
           <a className={page === "profile" ? "active" : ""} href="#about" onClick={(e) => { e.preventDefault(); goToPage("profile"); }}>Profile</a>
 
@@ -634,6 +719,8 @@ export default function App() {
           <a className={page === "awards" ? "active" : ""} href="#awards" onClick={(e) => { e.preventDefault(); goToPage("awards"); }}>Awards</a>
           <a className={page === "training" ? "active" : ""} href="#training" onClick={(e) => { e.preventDefault(); goToPage("training"); }}>Training & IBAI</a>
           <a className={page === "notices" ? "active" : ""} href="#notices" onClick={(e) => { e.preventDefault(); goToPage("notices"); }}>Notices</a>
+          <a className={page === "downloads" ? "active" : ""} href="#downloads" onClick={(e) => { e.preventDefault(); goToPage("downloads"); }}>Downloads</a>
+          <a className={page === "tools" ? "active" : ""} href="#tools" onClick={(e) => { e.preventDefault(); goToPage("tools"); }}>Tools</a>
           <a className={page === "services" ? "active" : ""} href="#services" onClick={(e) => { e.preventDefault(); goToPage("services"); }}>Services</a>
           <a className="nav-contact" href="#contact" onClick={(e) => { e.preventDefault(); goToPage("contact"); }}>Contact <ArrowUpRight size={14} /></a>
 
@@ -646,6 +733,8 @@ export default function App() {
               <button onClick={() => goToPage("awards")}>Awards & service</button>
               <button onClick={() => goToPage("training")}>Training sessions</button>
               <button onClick={() => goToPage("notices")}>Notices & documents</button>
+              <button onClick={() => goToPage("downloads")}>Downloads center</button>
+              <button onClick={() => goToPage("tools")}>Tools & products</button>
               <button onClick={() => goToPage("services")}>Services & collaboration</button>
               <button onClick={() => { setShowLoginModal(true); setMoreOpen(false); }} style={{ color: "#2f5a3d", fontWeight: "bold", textAlign: "left", width: "100%", padding: "10px" }}>
                 ✏️ Admin Live Edit Mode
@@ -715,7 +804,7 @@ export default function App() {
           <h1 className="adobe-max-title">Where Data Meets <span className="adobe-gradient">Discovery.</span></h1>
           <p className="adobe-max-lead">Pioneering the intersection of statistical modeling, genomics, and artificial intelligence at Jashore University of Science and Technology.</p>
           <div className="hero-actions">
-            <button type="button" className="button button-primary adobe-btn" onClick={() => setResearchChoiceOpen(true)}>
+            <button type="button" className="button button-primary adobe-btn">
               Explore Research <ArrowUpRight size={17} />
             </button>
             <a className="button button-glass adobe-btn-ghost" href="#publications" onClick={(e) => { e.preventDefault(); goToPage("publications"); }}>
@@ -890,17 +979,17 @@ export default function App() {
           {adminUser && (
             <button
               onClick={() => setEditModalConfig({
-                title: "টিম সেকশনের সংখ্যা পরিবর্তন করুন",
+                title: "Edit Team Section Statistics",
                 fields: [
-                  { key: "members", label: "Team Members (যেমন: 50+)" },
-                  { key: "countries", label: "Countries (যেমন: 12+)" },
-                  { key: "publications", label: "Publications (যেমন: 30+)" },
+                  { key: "members", label: "Team Members (e.g., 50+)" },
+                  { key: "countries", label: "Countries (e.g., 12+)" },
+                  { key: "publications", label: "Publications (e.g., 30+)" },
                 ],
                 initialData: teamBannerStats,
                 onSave: async (data) => {
                   setTeamBannerStats(data);
                   await setDoc(doc(db, "settings", "team_banner"), data, { merge: true });
-                  alert("টিম পরিসংখ্যান সফলভাবে আপডেট হয়েছে! ✓");
+                  alert("Team statistics updated successfully! ✓");
                 }
               })}
               style={{
@@ -1107,9 +1196,9 @@ export default function App() {
                             const compressed = await compressImage(file, 1000, 0.82);
                             setTeamGroupImage(compressed);
                             await setDoc(doc(db, "settings", "team_banner"), { image: compressed }, { merge: true });
-                            alert("টিম ফটো সফলভাবে লাইভ আপডেট ও সেভ হয়েছে! ✓");
+                            alert("Team photo updated and saved live! ✓");
                           } catch (err) {
-                            alert("ছবি আপলোড এরর: " + err.message);
+                            alert("Image upload error: " + err.message);
                           }
                         }
                       }}
@@ -1156,7 +1245,7 @@ export default function App() {
         </section>
       )}
 
-      {/* ── LATEST RESEARCH (আপনার ৪টি স্ক্রিনশটের আসল পেপার স্ন্যাপশট + এডিটেবল মোড) ── */}
+      {/* ── LATEST RESEARCH (PAPER SNAPSHOTS + EDITABLE MODE) ── */}
       {page === "home" && (
         <section className="latest-research-section page-width" style={{ padding: "80px 0 65px", position: "relative" }}>
           <div className="section-heading" style={{ marginBottom: "26px", display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "16px" }}>
@@ -1414,7 +1503,7 @@ export default function App() {
                                 const compressed = await compressImage(file, 900, 0.82);
                                 await saveResearchPaper({ ...paper, customImage: compressed });
                               } catch (err) {
-                                alert("আপলোড এরর: " + err.message);
+                                alert("Upload error: " + err.message);
                               }
                             }
                           }}
@@ -1618,7 +1707,7 @@ export default function App() {
                             const compressed = await compressImage(file, 800, 0.8);
                             await saveAwardItem({ ...award, image: compressed });
                           } catch (err) {
-                            alert("ছবি আপলোড এরর: " + err.message);
+                            alert("Image upload error: " + err.message);
                           }
                         }
                       }}
@@ -1642,11 +1731,11 @@ export default function App() {
       </section>
 
       {/* ── STATS STRIP ── */}
-      <section className="stats-strip" style={{ position: "relative" }}>
+      <section className="stats-strip">
         {adminUser && (
           <button
             onClick={() => setEditModalConfig({
-              title: "পরিসংখ্যান সংখ্যা এডিট করুন",
+              title: "Edit Impact Statistics",
               fields: [
                 { key: "publications", label: "ResearchGate Publications" },
                 { key: "citations", label: "Total Citations" },
@@ -1718,7 +1807,7 @@ export default function App() {
       <section className="intro-section page-width" id="about" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "45px", paddingTop: "50px" }}>
         <div style={{ textAlign: "center", maxWidth: "780px", width: "100%", background: "#ffffff", border: "1.5px solid rgba(49,83,52,0.18)", borderRadius: "28px", padding: "36px 26px", boxShadow: "0 18px 45px rgba(0,0,0,0.06)", position: "relative" }}>
           {adminUser && (
-            <button onClick={() => setTeamMemberEditConfig({ title: "প্রিন্সিপাল ইনভেস্টিগেটরের প্রোফাইল এডিট", data: livePi, isPi: true })} style={{ position: "absolute", top: "18px", right: "20px", background: "#245032", color: "#fff", border: "none", padding: "6px 14px", borderRadius: "999px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>
+            <button onClick={() => setTeamMemberEditConfig({ title: "Edit Principal Investigator Profile", data: livePi, isPi: true })} style={{ position: "absolute", top: "18px", right: "20px", background: "#245032", color: "#fff", border: "none", padding: "6px 14px", borderRadius: "999px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>
               <Edit3 size={11}/> Edit PI
             </button>
           )}
@@ -1740,7 +1829,7 @@ export default function App() {
                       const compressed = await compressImage(file, 450, 0.8);
                       await savePiData({ ...livePi, image: compressed });
                     } catch (err) {
-                      alert("ছবি লোড করতে সমস্যা হয়েছে: " + err.message);
+                      alert("Failed to load image: " + err.message);
                     }
                   }
                 }} />
@@ -1828,13 +1917,13 @@ export default function App() {
             {liveTeam.map((member) => (
               <div key={member.id} style={{ background: "#ffffff", borderRadius: "20px", border: "1.5px solid rgba(49,83,52,0.16)", padding: "22px", boxShadow: "0 8px 24px rgba(0,0,0,0.05)", display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative" }}>
                 {adminUser && (
-                  <button onClick={() => setTeamMemberEditConfig({ title: "সদস্যের তথ্য ও ছবি এডিট", data: member, isPi: false })} style={{ position: "absolute", top: "14px", right: "14px", background: "#f0f5ed", border: "1px solid #c5d9c8", color: "#234f30", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>
+                  <button onClick={() => setTeamMemberEditConfig({ title: "Edit Member Info & Photo", data: member, isPi: false })} style={{ position: "absolute", top: "14px", right: "14px", background: "#f0f5ed", border: "1px solid #c5d9c8", color: "#234f30", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>
                     <Edit3 size={11} /> Edit
                   </button>
                 )}
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "14px", marginBottom: "12px" }}>
-                    <div style={{ position: "relative" }}>
+                    <div style={{ position: "relative", flexShrink: 0 }}>
                       <img src={member.image} alt={member.name} style={{ width: "62px", height: "62px", borderRadius: "50%", objectFit: "cover", border: "2px solid #38ef7d" }} onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"; }} />
                       {adminUser && (
                         <label title="Change Photo" style={{ position: "absolute", bottom: "-2px", right: "-2px", width: "24px", height: "24px", borderRadius: "50%", background: "#245032", color: "#fff", display: "grid", placeItems: "center", cursor: "pointer", border: "1.5px solid #fff" }}>
@@ -1846,17 +1935,24 @@ export default function App() {
                                 const compressed = await compressImage(file, 300, 0.75);
                                 await saveTeamMemberData({ ...member, image: compressed });
                               } catch (err) {
-                                alert("ছবি আপলোড এরর: " + err.message);
+                                alert("Image upload error: " + err.message);
                               }
                             }
                           }} />
                         </label>
                       )}
                     </div>
-                    <div>
+                    <div style={{ minWidth: 0, flex: 1, paddingRight: adminUser ? "56px" : "0" }}>
                       <h4 style={{ fontSize: "17px", fontWeight: "850", color: "#16311e", margin: "0 0 2px" }}>{member.name}</h4>
                       <span style={{ fontSize: "12px", fontWeight: "750", color: "#2563eb", display: "block" }}>{member.role}</span>
-                      <small style={{ fontSize: "11px", color: "#5d7363" }}>{member.field}</small>
+                      <span style={{ fontSize: "11.5px", fontWeight: "700", color: "#166534", display: "block", margin: "2px 0" }}>
+                        {member.passingYear && member.passingYear.trim() !== ""
+                          ? (member.passingYear.toLowerCase().includes("passing")
+                              ? member.passingYear
+                              : `Passing year ${member.passingYear}`)
+                          : "Passing year 2026"}
+                      </span>
+                      <small style={{ fontSize: "11px", color: "#5d7363", display: "block" }}>{member.field}</small>
                     </div>
                   </div>
                   <p style={{ fontSize: "12.5px", color: "#556f5c", lineHeight: "1.6", margin: "0 0 14px" }}>{member.bio}</p>
@@ -1891,7 +1987,7 @@ export default function App() {
             )}
           </div>
           <div className="publication-list">
-            {filteredPublications.map((p, i) => (
+            {filteredPublications.map((p) => (
               <article className="publication-row" key={p.title}>
                 <span className="pub-year">{p.year}</span>
                 <div className="publication-main">
@@ -1901,12 +1997,12 @@ export default function App() {
                     <a href={p.href} target="_blank" rel="noreferrer" className="publication-link">View publication <ArrowUpRight size={15}/></a>
                     {adminUser && (
                       <button onClick={async () => {
-                        if (window.confirm("এই পাবলিকেশনটি মুছে ফেলতে চান?")) {
+                        if (window.confirm("Are you sure you want to delete this publication?")) {
                           const currentList = livePublications || publications;
                           const updated = currentList.filter(item => item.title !== p.title);
                           setLivePublications(updated);
                           await setDoc(doc(db, "settings", "publications_data"), { list: updated }, { merge: true });
-                          alert("পাবলিকেশন মুছে ফেলা হয়েছে!");
+                          alert("Publication deleted!");
                         }
                       }} style={{ background: "#fee2e2", border: "1px solid #f87171", color: "#dc2626", padding: "4px 8px", borderRadius: "6px", cursor: "pointer" }} title="Delete">
                         <Trash2 size={13} />
@@ -1921,7 +2017,7 @@ export default function App() {
       </section>
 
       {/* ── TRAINING & IBAI PROGRAMS ── */}
-      <section className="training-section page-width" id="training" style={{ paddingBottom: "100px", marginBottom: "40px" }}>
+      <section className="training-section page-width" id="training">
         <div className="section-heading"><span className="eyebrow">BIOINFORMATICS & AI INTERNSHIP (IBAI)</span><h2>Professional Training & <span className="muted-text">Workshops.</span></h2></div>
         <div className="training-grid">
           {liveCourses.map((course) => (
@@ -2108,9 +2204,9 @@ export default function App() {
                 {adminUser && notice.id && (
                   <button
                     onClick={async () => {
-                      if (window.confirm("এই নোটিশটি ডিলিট করতে চান?")) {
+                      if (window.confirm("Are you sure you want to delete this notice?")) {
                         await deleteDoc(doc(db, "notices", notice.id));
-                        alert("নোটিশ মুছে ফেলা হয়েছে!");
+                        alert("Notice deleted!");
                       }
                     }}
                     style={{ background: "#fee2e2", border: "1px solid #f87171", color: "#dc2626", padding: "7px 9px", borderRadius: "9px", cursor: "pointer", display: "grid", placeItems: "center" }}
@@ -2163,22 +2259,357 @@ export default function App() {
         )}
       </section>
 
-      {/* ── CONTACT (হোমপেজে সরাসরি হোয়াটসঅ্যাপ আইকন ও লিংক) ── */}
+      {/* ── DEDICATED OFFICIAL DOWNLOADS PAGE ── */}
+      <section className="downloads-section page-width" id="downloads">
+        <div className="section-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "16px", marginBottom: "28px" }}>
+          <div>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(37, 99, 235, 0.1)", border: "1px solid rgba(37, 99, 235, 0.28)", padding: "5px 14px", borderRadius: "999px", marginBottom: "10px" }}>
+              <Download size={14} color="#2563eb" />
+              <span style={{ font: "11px var(--mono)", fontWeight: "800", color: "#1e40af", letterSpacing: "0.1em" }}>
+                OFFICIAL DOWNLOADS ARCHIVE ({liveDownloads.length} FILES)
+              </span>
+            </div>
+            <h2 style={{ fontSize: "clamp(30px, 4vw, 44px)", fontWeight: "850", color: "#0f172a", margin: "4px 0" }}>
+              Official <span style={{ color: "#2563eb" }}>Downloads.</span>
+            </h2>
+            <p style={{ fontSize: "15px", color: "#475569", margin: 0, maxWidth: "680px" }}>
+              Download official certificates, result sheets, notices, forms, and training materials directly.
+            </p>
+          </div>
+          {adminUser && (
+            <button onClick={() => setShowDownloadModal(true)} style={{ background: "linear-gradient(135deg, #2563eb, #1d4ed8)", color: "#fff", border: "none", padding: "10px 20px", borderRadius: "999px", fontSize: "13px", fontWeight: "800", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "6px", boxShadow: "0 6px 18px rgba(37, 99, 235, 0.3)" }}>
+              <Plus size={16}/> Upload New File
+            </button>
+          )}
+        </div>
+
+        {/* Category Tabs & Search Box */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {downloadCategories.map((cat) => {
+              const active = downloadCategoryFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setDownloadCategoryFilter(cat)}
+                  style={{
+                    padding: "7px 15px",
+                    borderRadius: "999px",
+                    border: active ? "1.5px solid #2563eb" : "1px solid #cbd5e1",
+                    background: active ? "#2563eb" : "#ffffff",
+                    color: active ? "#ffffff" : "#334155",
+                    fontSize: "12.5px",
+                    fontWeight: "750",
+                    cursor: "pointer"
+                  }}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ position: "relative", minWidth: "240px", flex: "0 1 300px" }}>
+            <Search size={15} color="#64748b" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)" }} />
+            <input
+              type="text"
+              placeholder="Search certificate, result, notice..."
+              value={downloadSearch}
+              onChange={(e) => setDownloadSearch(e.target.value)}
+              style={{ width: "100%", padding: "9px 14px 9px 36px", borderRadius: "999px", border: "1.5px solid #cbd5e1", fontSize: "13px", outline: "none", background: "#ffffff" }}
+            />
+          </div>
+        </div>
+
+        {filteredDownloads.length === 0 ? (
+          <div style={{ background: "#ffffff", border: "1.5px dashed #cbd5e1", borderRadius: "18px", padding: "48px 20px", textAlign: "center", color: "#64748b", fontSize: "14.5px" }}>
+            {liveDownloads.length === 0
+              ? "No files have been uploaded yet. Admins can log in to upload certificates, result sheets, notices, or forms."
+              : "No matching files found for this category or search query."}
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            {filteredDownloads.map((item) => (
+              <article
+                key={item.id}
+                className="official-download-card"
+                style={{
+                  background: "#ffffff",
+                  border: "1.5px solid rgba(37, 99, 235, 0.16)",
+                  borderRadius: "18px",
+                  padding: "18px 24px",
+                  display: "grid",
+                  gridTemplateColumns: "auto minmax(0, 1fr) auto",
+                  alignItems: "center",
+                  gap: "18px",
+                  boxShadow: "0 6px 20px rgba(15, 23, 42, 0.04)",
+                  position: "relative",
+                  overflow: "hidden"
+                }}
+              >
+                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "4px", background: "linear-gradient(180deg, #2563eb, #16a34a)" }}></div>
+
+                <div style={{ width: "46px", height: "46px", borderRadius: "12px", background: "linear-gradient(135deg, #eff6ff, #ecfdf5)", border: "1px solid rgba(37, 99, 235, 0.22)", display: "grid", placeItems: "center", color: "#1e40af", flexShrink: 0 }}>
+                  <FileDown size={22} />
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <span style={{ font: "10px var(--mono)", fontWeight: "800", background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe", padding: "2px 9px", borderRadius: "999px" }}>
+                      {item.category || "Document"}
+                    </span>
+                    {item.reference && (
+                      <span style={{ font: "10px var(--mono)", fontWeight: "800", background: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0", padding: "2px 9px", borderRadius: "999px" }}>
+                        {item.reference}
+                      </span>
+                    )}
+                    <span style={{ fontSize: "11.5px", color: "#64748b", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <Calendar size={12} color="#94a3b8" /> {item.date}
+                    </span>
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: "#0f172a", lineHeight: "1.35" }}>
+                    {item.title}
+                  </h3>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <a
+                    href={item.file}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "8px 14px",
+                      borderRadius: "9px",
+                      background: "#eff6ff",
+                      border: "1.5px solid #93c5fd",
+                      color: "#1d4ed8",
+                      fontSize: "12.5px",
+                      fontWeight: "800",
+                      textDecoration: "none"
+                    }}
+                  >
+                    <ExternalLink size={13}/> View
+                  </a>
+
+                  <a
+                    href={item.file}
+                    download={item.fileName || item.title}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "8px 16px",
+                      borderRadius: "9px",
+                      background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
+                      color: "#ffffff",
+                      fontSize: "12.5px",
+                      fontWeight: "800",
+                      textDecoration: "none",
+                      boxShadow: "0 4px 12px rgba(37, 99, 235, 0.25)"
+                    }}
+                  >
+                    <FileDown size={13}/> Download
+                  </a>
+
+                  {adminUser && item.id && (
+                    <button
+                      onClick={async () => {
+                        if (window.confirm("Are you sure you want to delete this file from Downloads?")) {
+                          await deleteDoc(doc(db, "downloads", item.id));
+                          alert("File deleted!");
+                        }
+                      }}
+                      style={{ background: "#fee2e2", border: "1px solid #f87171", color: "#dc2626", padding: "8px 10px", borderRadius: "9px", cursor: "pointer", display: "grid", placeItems: "center" }}
+                      title="Delete File"
+                    >
+                      <Trash2 size={14}/>
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── DEDICATED TOOLS & PRODUCTS PAGE ── */}
+      <section className="tools-section page-width" id="tools">
+        <div className="section-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "16px", marginBottom: "28px" }}>
+          <div>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(22, 163, 74, 0.1)", border: "1px solid rgba(22, 163, 74, 0.28)", padding: "5px 14px", borderRadius: "999px", marginBottom: "10px" }}>
+              <Wrench size={14} color="#16a34a" />
+              <span style={{ font: "11px var(--mono)", fontWeight: "800", color: "#166534", letterSpacing: "0.1em" }}>
+                LAB TOOLS, WEBSITES & PRODUCTS ({liveTools.length} ITEMS)
+              </span>
+            </div>
+            <h2 style={{ fontSize: "clamp(30px, 4vw, 44px)", fontWeight: "850", color: "#0f172a", margin: "4px 0" }}>
+              Tools & <span style={{ color: "#16a34a" }}>Products.</span>
+            </h2>
+            <p style={{ fontSize: "15px", color: "#475569", margin: 0, maxWidth: "680px" }}>
+              Explore web tools, bioinformatics utilities, software scripts, databases, and digital products developed by our lab.
+            </p>
+          </div>
+          {adminUser && (
+            <button onClick={() => setShowToolModal(true)} style={{ background: "linear-gradient(135deg, #16a34a, #15803d)", color: "#fff", border: "none", padding: "10px 20px", borderRadius: "999px", fontSize: "13px", fontWeight: "800", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "6px", boxShadow: "0 6px 18px rgba(22, 163, 74, 0.3)" }}>
+              <Plus size={16}/> Add New Tool / Product
+            </button>
+          )}
+        </div>
+
+        {/* Category Tabs & Search Box */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {toolCategories.map((cat) => {
+              const active = toolCategoryFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setToolCategoryFilter(cat)}
+                  style={{
+                    padding: "7px 15px",
+                    borderRadius: "999px",
+                    border: active ? "1.5px solid #16a34a" : "1px solid #cbd5e1",
+                    background: active ? "#16a34a" : "#ffffff",
+                    color: active ? "#ffffff" : "#334155",
+                    fontSize: "12.5px",
+                    fontWeight: "750",
+                    cursor: "pointer"
+                  }}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ position: "relative", minWidth: "240px", flex: "0 1 300px" }}>
+            <Search size={15} color="#64748b" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)" }} />
+            <input
+              type="text"
+              placeholder="Search tool, website, product..."
+              value={toolSearch}
+              onChange={(e) => setToolSearch(e.target.value)}
+              style={{ width: "100%", padding: "9px 14px 9px 36px", borderRadius: "999px", border: "1.5px solid #cbd5e1", fontSize: "13px", outline: "none", background: "#ffffff" }}
+            />
+          </div>
+        </div>
+
+        {filteredTools.length === 0 ? (
+          <div style={{ background: "#ffffff", border: "1.5px dashed #cbd5e1", borderRadius: "18px", padding: "48px 20px", textAlign: "center", color: "#64748b", fontSize: "14.5px" }}>
+            {liveTools.length === 0
+              ? "No tools or products have been added yet. Admins can log in to upload websites, software, or digital products."
+              : "No matching tools or products found for this category or search query."}
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "22px" }}>
+            {filteredTools.map((item) => (
+              <article
+                key={item.id}
+                style={{
+                  background: "#ffffff",
+                  border: "1.5px solid rgba(22, 163, 74, 0.16)",
+                  borderRadius: "20px",
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.05)",
+                  position: "relative"
+                }}
+              >
+                {item.image && (
+                  <div style={{ width: "100%", height: "165px", overflow: "hidden", borderBottom: "1px solid #e2e8f0" }}>
+                    <img src={item.image} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  </div>
+                )}
+
+                <div style={{ padding: "20px 22px", display: "flex", flexDirection: "column", flex: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
+                    <span style={{ font: "10px var(--mono)", fontWeight: "800", background: "#f0fdf4", color: "#15803d", border: "1px solid #bbf7d0", padding: "2px 9px", borderRadius: "999px" }}>
+                      {item.category || "Web Tool"}
+                    </span>
+                    {item.badge && (
+                      <span style={{ font: "10px var(--mono)", fontWeight: "800", background: "#eff6ff", color: "#1d4ed8", border: "1px solid #bfdbfe", padding: "2px 9px", borderRadius: "999px" }}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 style={{ margin: "0 0 8px", fontSize: "17.5px", fontWeight: "850", color: "#0f172a", lineHeight: "1.35" }}>
+                    {item.title}
+                  </h3>
+
+                  {item.description && (
+                    <p style={{ margin: "0 0 18px", fontSize: "13px", lineHeight: "1.6", color: "#475569", flex: 1 }}>
+                      {item.description}
+                    </p>
+                  )}
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "auto", paddingTop: "12px", borderTop: "1px dashed #e2e8f0" }}>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        flex: 1,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "6px",
+                        padding: "9px 14px",
+                        borderRadius: "10px",
+                        background: "linear-gradient(135deg, #16a34a, #15803d)",
+                        color: "#ffffff",
+                        fontSize: "12.5px",
+                        fontWeight: "800",
+                        textDecoration: "none"
+                      }}
+                    >
+                      <Globe size={14}/> Open Tool / Website <ArrowUpRight size={14}/>
+                    </a>
+
+                    {adminUser && item.id && (
+                      <button
+                        onClick={async () => {
+                          if (window.confirm("Are you sure you want to delete this tool/product?")) {
+                            await deleteDoc(doc(db, "tools", item.id));
+                            alert("Tool deleted!");
+                          }
+                        }}
+                        style={{ background: "#fee2e2", border: "1px solid #f87171", color: "#dc2626", padding: "9px 11px", borderRadius: "10px", cursor: "pointer", display: "grid", placeItems: "center" }}
+                        title="Delete Tool"
+                      >
+                        <Trash2 size={14}/>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── CONTACT (DIRECT WHATSAPP & EMAIL) ── */}
       <section className="contact-section" id="contact">
         <div className="page-width contact-inner" style={{ position: "relative" }}>
           {adminUser && (
             <button onClick={() => setEditModalConfig({
-              title: "কন্টাক্ট ও অফিস ইনফরমেশন এডিট",
+              title: "Edit Contact & Office Information",
               fields: [
-                { key: "email", label: "ল্যাব ইমেইল" },
-                { key: "phone", label: "ফোন / হোয়াটসঅ্যাপ নম্বর" },
-                { key: "office", label: "অফিস / রুম নং" }
+                { key: "email", label: "Lab Email" },
+                { key: "phone", label: "Phone / WhatsApp Number" },
+                { key: "office", label: "Office / Room No." }
               ],
               initialData: liveContact,
               onSave: async (data) => {
                 setLiveContact(data);
                 await setDoc(doc(db, "settings", "lab_contact"), data, { merge: true });
-                alert("কন্টাক্ট ইনফরমেশন সেভ হয়েছে! ✓");
+                alert("Contact information saved! ✓");
               }
             })} style={{ position: "absolute", top: "10px", right: "20px", background: "#245032", color: "#fff", border: "none", padding: "6px 14px", borderRadius: "999px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>
               <Edit3 size={11}/> Edit Contact Info
@@ -2209,7 +2640,18 @@ export default function App() {
           <div className="footer-identity">
             <a className="brand footer-brand" href="#home" onClick={closeMenu}>
               <span className="brand-mark lab-brand-mark">
-                <img src="/Final.jpg" alt="Data Science & Biochemistry Lab" onError={(e)=>{e.currentTarget.style.display="none";}}/>
+                <img
+                  src="/dscrtl-logo.png"
+                  alt="Data Science Research & Training Lab (DSCRTL)"
+                  onError={(e) => {
+                    if (!e.currentTarget.dataset.fallback) {
+                      e.currentTarget.dataset.fallback = "1";
+                      e.currentTarget.src = "/Final.jpg";
+                    } else {
+                      e.currentTarget.style.display = "none";
+                    }
+                  }}
+                />
               </span>
               <span className="brand-name">
                 DATA SCIENCE RESEARCH & TRAINING LAB
@@ -2225,6 +2667,8 @@ export default function App() {
               <button onClick={()=>goToPage("profile")}>Team & Leadership</button>
               <button onClick={()=>goToPage("publications")}>Publications</button>
               <button onClick={()=>goToPage("training")}>Training & IBAI</button>
+              <button onClick={()=>goToPage("downloads")}>Downloads</button>
+              <button onClick={()=>goToPage("tools")}>Tools</button>
             </div>
           </div>
           <div className="footer-column">
@@ -2376,11 +2820,11 @@ export default function App() {
         <div style={{ position: "fixed", inset: 0, zIndex: 9999999, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)", display: "grid", placeItems: "center", padding: "20px" }} onClick={() => setPaperEditConfig(null)}>
           <div style={{ background: "#fff", borderRadius: "22px", padding: "28px", width: "100%", maxWidth: "460px", maxHeight: "90vh", overflowY: "auto", position: "relative" }} onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setPaperEditConfig(null)} style={{ position: "absolute", top: "16px", right: "16px", background: "none", border: "none", cursor: "pointer" }}><X size={20}/></button>
-            <h3 style={{ margin: "0 0 16px", fontSize: "17px", fontWeight: "800", color: "#16311e" }}>✏️ রিসার্চ পেপার এডিট ও ছবি পরিবর্তন</h3>
+            <h3 style={{ margin: "0 0 16px", fontSize: "17px", fontWeight: "800", color: "#16311e" }}>✏️ Edit Research Paper & Image</h3>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ padding: "12px", background: "#f8fafc", border: "1.5px dashed #2563eb", borderRadius: "10px", textAlign: "center" }}>
-                <label style={{ fontSize: "12px", fontWeight: "bold", color: "#2563eb", display: "block", marginBottom: "6px" }}>📷 কম্পিউটার থেকে সরাসরি পেপারের স্ক্রিনশট সিলেক্ট করুন</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", color: "#2563eb", display: "block", marginBottom: "6px" }}>📷 Select Paper Screenshot from Device</label>
                 <input type="file" accept="image/*" onChange={async (e) => {
                   const file = e.target.files[0];
                   if (file) {
@@ -2388,34 +2832,34 @@ export default function App() {
                       const compressed = await compressImage(file, 900, 0.85);
                       setPaperEditConfig(prev => ({ ...prev, customImage: compressed }));
                     } catch (err) {
-                      alert("ছবি লোড এরর: " + err.message);
+                      alert("Failed to load image: " + err.message);
                     }
                   }
                 }} style={{ fontSize: "12px" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>পেপার টাইটেল</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Paper Title</label>
                 <input type="text" value={paperEditConfig.title || ""} onChange={(e) => setPaperEditConfig({ ...paperEditConfig, title: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>জার্নালের নাম</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Journal Name</label>
                 <input type="text" value={paperEditConfig.journal || ""} onChange={(e) => setPaperEditConfig({ ...paperEditConfig, journal: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>লেখকদের তালিকা (Authors)</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Authors List</label>
                 <input type="text" value={paperEditConfig.authors || ""} onChange={(e) => setPaperEditConfig({ ...paperEditConfig, authors: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>প্রকাশের তারিখ (Date)</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Publication Date</label>
                 <input type="text" value={paperEditConfig.date || ""} onChange={(e) => setPaperEditConfig({ ...paperEditConfig, date: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>DOI বা পেপারের লিংক</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>DOI or Paper Link</label>
                 <input type="url" value={paperEditConfig.doi || ""} onChange={(e) => setPaperEditConfig({ ...paperEditConfig, doi: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
@@ -2423,7 +2867,7 @@ export default function App() {
                 await saveResearchPaper(paperEditConfig);
                 setPaperEditConfig(null);
               }} style={{ width: "100%", padding: "10px", borderRadius: "8px", background: "#2563eb", color: "#fff", border: "none", fontWeight: "bold", cursor: "pointer", marginTop: "8px" }}>
-                সংরক্ষণ করুন ✓
+                Save Changes ✓
               </button>
             </div>
           </div>
@@ -2435,11 +2879,11 @@ export default function App() {
         <div style={{ position: "fixed", inset: 0, zIndex: 9999999, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)", display: "grid", placeItems: "center", padding: "20px" }} onClick={() => setAwardEditConfig(null)}>
           <div style={{ background: "#fff", borderRadius: "22px", padding: "28px", width: "100%", maxWidth: "460px", maxHeight: "90vh", overflowY: "auto", position: "relative" }} onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setAwardEditConfig(null)} style={{ position: "absolute", top: "16px", right: "16px", background: "none", border: "none", cursor: "pointer" }}><X size={20}/></button>
-            <h3 style={{ margin: "0 0 16px", fontSize: "17px", fontWeight: "800", color: "#142d1c" }}>🏆 অ্যাওয়ার্ড এডিট ও তথ্য পরিবর্তন</h3>
+            <h3 style={{ margin: "0 0 16px", fontSize: "17px", fontWeight: "800", color: "#142d1c" }}>🏆 Edit Award Details</h3>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ padding: "12px", background: "#fefce8", border: "1.5px dashed #ca8a04", borderRadius: "10px", textAlign: "center" }}>
-                <label style={{ fontSize: "12px", fontWeight: "bold", color: "#a16207", display: "block", marginBottom: "6px" }}>📷 কম্পিউটার থেকে সার্টিফিকেট বা মেডেলের ছবি নির্বাচন করুন</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", color: "#a16207", display: "block", marginBottom: "6px" }}>📷 Select Certificate or Medal Image from Device</label>
                 <input type="file" accept="image/*" onChange={async (e) => {
                   const file = e.target.files[0];
                   if (file) {
@@ -2447,44 +2891,44 @@ export default function App() {
                       const compressed = await compressImage(file, 800, 0.8);
                       setAwardEditConfig(prev => ({ ...prev, image: compressed }));
                     } catch (err) {
-                      alert("ছবি লোড এরর: " + err.message);
+                      alert("Failed to load image: " + err.message);
                     }
                   }
                 }} style={{ fontSize: "12px" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>অ্যাওয়ার্ডের নাম / Title *</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Award Title *</label>
                 <input type="text" value={awardEditConfig.title || ""} onChange={(e) => setAwardEditConfig({ ...awardEditConfig, title: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
-                  <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>সাল / Year *</label>
+                  <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Year *</label>
                   <input type="text" value={awardEditConfig.year || ""} onChange={(e) => setAwardEditConfig({ ...awardEditConfig, year: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>ক্যাটাগরি ব্যাজ</label>
+                  <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Category Badge</label>
                   <input type="text" value={awardEditConfig.badge || ""} onChange={(e) => setAwardEditConfig({ ...awardEditConfig, badge: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
                 </div>
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>প্রদানকারী প্রতিষ্ঠান / Organization</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Awarding Organization</label>
                 <input type="text" value={awardEditConfig.org || ""} onChange={(e) => setAwardEditConfig({ ...awardEditConfig, org: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>বিস্তারিত বিবরণ / Description</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Description</label>
                 <textarea rows="3" value={awardEditConfig.desc || ""} onChange={(e) => setAwardEditConfig({ ...awardEditConfig, desc: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box", fontSize: "12px" }} />
               </div>
 
               <button onClick={async () => {
-                if (!awardEditConfig.title) return alert("অ্যাওয়ার্ডের নাম দিন!");
+                if (!awardEditConfig.title) return alert("Please enter the award title!");
                 await saveAwardItem(awardEditConfig);
                 setAwardEditConfig(null);
               }} style={{ width: "100%", padding: "10px", borderRadius: "8px", background: "#245032", color: "#fff", border: "none", fontWeight: "bold", cursor: "pointer", marginTop: "8px" }}>
-                অ্যাওয়ার্ড সংরক্ষণ করুন ✓
+                Save Award ✓
               </button>
             </div>
           </div>
@@ -2500,7 +2944,7 @@ export default function App() {
           const updated = [newPub, ...currentList];
           setLivePublications(updated);
           await setDoc(doc(db, "settings", "publications_data"), { list: updated }, { merge: true });
-          alert("নতুন পাবলিকেশন সফলভাবে যুক্ত হয়েছে! ✓");
+          alert("New publication added successfully! ✓");
         }}
       />
 
@@ -2510,7 +2954,27 @@ export default function App() {
         onClose={() => setShowNoticeModal(false)}
         onSave={async (noticeData) => {
           await addDoc(collection(db, "notices"), noticeData);
-          alert("নোটিশ সফলভাবে লাইভ পাবলিশ হয়েছে! ✓");
+          alert("Notice published live successfully! ✓");
+        }}
+      />
+
+      {/* DOWNLOAD UPLOAD MODAL */}
+      <DownloadUploadModal
+        isOpen={showDownloadModal}
+        onClose={() => setShowDownloadModal(false)}
+        onSave={async (downloadData) => {
+          await addDoc(collection(db, "downloads"), downloadData);
+          alert("File published to Downloads page successfully! ✓");
+        }}
+      />
+
+      {/* TOOL / PRODUCT UPLOAD MODAL */}
+      <ToolUploadModal
+        isOpen={showToolModal}
+        onClose={() => setShowToolModal(false)}
+        onSave={async (toolData) => {
+          await addDoc(collection(db, "tools"), toolData);
+          alert("Tool published to Tools page successfully! ✓");
         }}
       />
 
@@ -2523,7 +2987,7 @@ export default function App() {
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <div style={{ padding: "12px", background: "#f4f8f3", border: "1px dashed #245032", borderRadius: "10px", textAlign: "center" }}>
-                <label style={{ fontSize: "12px", fontWeight: "bold", color: "#245032", display: "block", marginBottom: "6px" }}>📷 কম্পিউটার থেকে সরাসরি ছবি নির্বাচন করুন</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", color: "#245032", display: "block", marginBottom: "6px" }}>📷 Select Photo from Device</label>
                 <input type="file" accept="image/*" onChange={async (e) => {
                   const file = e.target.files[0];
                   if (file) {
@@ -2531,35 +2995,45 @@ export default function App() {
                       const compressed = await compressImage(file, 400, 0.75);
                       setTeamMemberEditConfig(prev => ({ ...prev, data: { ...prev.data, image: compressed } }));
                     } catch (err) {
-                      alert("ছবি লোড করতে সমস্যা: " + err.message);
+                      alert("Failed to load image: " + err.message);
                     }
                   }
                 }} style={{ fontSize: "12px" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>নাম</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Full Name</label>
                 <input type="text" value={teamMemberEditConfig.data.name || ""} onChange={(e) => setTeamMemberEditConfig({ ...teamMemberEditConfig, data: { ...teamMemberEditConfig.data, name: e.target.value } })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               <div>
-                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>পদবী</label>
+                <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Role / Designation</label>
                 <input type="text" value={teamMemberEditConfig.data.role || ""} onChange={(e) => setTeamMemberEditConfig({ ...teamMemberEditConfig, data: { ...teamMemberEditConfig.data, role: e.target.value } })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
               </div>
 
               {teamMemberEditConfig.isPi ? (
                 <div>
-                  <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>বিভাগ ও রিসার্চ ফোকাস</label>
+                  <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Department & Research Focus</label>
                   <input type="text" value={teamMemberEditConfig.data.dept || ""} onChange={(e) => setTeamMemberEditConfig({ ...teamMemberEditConfig, data: { ...teamMemberEditConfig.data, dept: e.target.value } })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
                 </div>
               ) : (
                 <>
                   <div>
-                    <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>গবেষণা ক্ষেত্র (Field)</label>
+                    <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Passing Year (e.g., 2026)</label>
+                    <input
+                      type="text"
+                      placeholder="e.g., 2026"
+                      value={teamMemberEditConfig.data.passingYear || ""}
+                      onChange={(e) => setTeamMemberEditConfig({ ...teamMemberEditConfig, data: { ...teamMemberEditConfig.data, passingYear: e.target.value } })}
+                      style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Research Field</label>
                     <input type="text" value={teamMemberEditConfig.data.field || ""} onChange={(e) => setTeamMemberEditConfig({ ...teamMemberEditConfig, data: { ...teamMemberEditConfig.data, field: e.target.value } })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box" }} />
                   </div>
                   <div>
-                    <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>সংক্ষিপ্ত পরিচিতি (Bio)</label>
+                    <label style={{ fontSize: "12px", fontWeight: "bold", display: "block", marginBottom: "3px" }}>Short Bio</label>
                     <textarea rows="3" value={teamMemberEditConfig.data.bio || ""} onChange={(e) => setTeamMemberEditConfig({ ...teamMemberEditConfig, data: { ...teamMemberEditConfig.data, bio: e.target.value } })} style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ccc", boxSizing: "border-box", fontSize: "12px" }} />
                   </div>
                 </>
@@ -2583,7 +3057,7 @@ export default function App() {
                 }
                 setTeamMemberEditConfig(null);
               }} style={{ width: "100%", padding: "10px", borderRadius: "8px", background: "#245032", color: "#fff", border: "none", fontWeight: "bold", cursor: "pointer", marginTop: "8px" }}>
-                সংরক্ষণ করুন ✓
+                Save Changes ✓
               </button>
             </div>
           </div>

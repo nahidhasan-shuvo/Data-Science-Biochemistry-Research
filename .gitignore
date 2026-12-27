@@ -6,3 +6,9 @@ dist
 !.env.example
 .idea
 .vscode
+.venv/
+venv/
+.idea/
+__pycache__/
+*.pyc
+.DS_Store
